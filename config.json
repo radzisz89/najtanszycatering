@@ -13,7 +13,8 @@
   "gsc_verification": null,
   "price_verified_override": [],
   "promo_excluded": [
-    "SuperMenu"
+    "SuperMenu",
+    "Nice To Fit You (NTFY)"
   ],
-  "hide_promos": true
+  "hide_promos": false
 }

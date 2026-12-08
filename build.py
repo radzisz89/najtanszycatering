@@ -14,8 +14,8 @@ DATA = Path(os.environ.get("CATERINGS_JSON", ROOT / "data" / "caterings.json"))
 # ---------------------------------------------------------------- konfiguracja
 SITE = "https://najtanszycatering.pl"
 SITE_NAME = "najtanszycatering.pl"
-UPDATED_ISO = "2026-11-09"
-UPDATED_TXT = "9 listopada 2026"
+UPDATED_ISO = "2026-12-08"
+UPDATED_TXT = "8 grudnia 2026"
 CONFIG = json.loads((ROOT / "config.json").read_text(encoding="utf-8"))
 PUB = CONFIG["publisher"]
 EXCLUDED = set(CONFIG.get("excluded_brands", []))
@@ -126,7 +126,7 @@ def price_table(rows, mode="price", caption=None):
         return ('<p class="empty">Ceny są właśnie weryfikowane w oficjalnych cennikach. Publikujemy wyłącznie '
                 'liczby, które da się sprawdzić u źródła — tabela pojawi się tu po weryfikacji.</p>')
     cap = caption or (f"Ceny katalogowe za 1 dzień przy 2000 kcal, z dostawą, bez kodów rabatowych. Stan na {UPDATED_TXT}. "
-                      "Gdy marka nie podaje opłaty za dostawę, liczymy samą cenę diety.")
+                      "Gwiazdka (*) oznacza, że marka nie podaje na stronie kosztu dostawy, więc liczymy samą cenę diety.")
     first = ("Za 1000 kcal", "per1000") if mode == "per1000" else ("Razem za dzień", "price")
     out = [f'<div class="table-wrap"><table><caption>{esc(cap)}</caption><thead><tr>'
            f'<th scope="col">#</th><th scope="col">Catering</th><th scope="col">{first[0]}</th>'
@@ -138,10 +138,10 @@ def price_table(rows, mode="price", caption=None):
         b = r["price"] if mode == "per1000" else r["per1000"]
         out.append(
             f'<tr class="{"first" if i == 1 else ""}"><td class="pos">{i}</td><td class="who">{brand_cell(r)}</td>'
-            f'<td class="price num" data-label="{first[0]}">{zl(a) if a else "—"}</td>'
+            f'<td class="price num" data-label="{first[0]}">{(zl(a) + ("*" if r["fee"] is None else "")) if a else "—"}</td>'
             f'<td class="num" data-label="Cena diety">{zl(r["base"]) if r["base"] else "—"}</td>'
             f'<td class="num" data-label="Dostawa">{fee_txt(r)}</td>'
-            f'<td class="num" data-label="{"Razem za dzień" if mode == "per1000" else "Za 1000 kcal"}">{zl(b) if b else "—"}</td>'
+            f'<td class="num" data-label="{"Razem za dzień" if mode == "per1000" else "Za 1000 kcal"}">{(zl(b) + ("*" if r["fee"] is None else "")) if b else "—"}</td>'
             f'<td data-label="Wybór menu">{yesno(r["menu"])}</td><td data-label="Weekendy">{yesno(r["weekend"])}</td></tr>')
     out.append("</tbody></table></div>")
     return "".join(out)
@@ -167,9 +167,9 @@ def tags(rows, n=3):
                 '<span class="what">żeby ceny dało się uczciwie porównać</span></div></div>')
     items = "".join(
         f'<a class="tag" href="#ceny"><span class="price num">{zl_short(r["price"])}<span>zł</span></span>'
-        f'<span class="who">{esc(r["brand"])}</span><span class="what">za dzień z dostawą, {int(r["kcal"])} kcal</span></a>'
+        f'<span class="who">{esc(r["brand"])}</span><span class="what">{"za dzień z dostawą" if r["fee"] is not None else "za dzień, bez kosztu dostawy*"}, {int(r["kcal"])} kcal</span></a>'
         for r in rows[:n])
-    return f'<div class="tags">{items}</div><p class="tags-note">Najniższe ceny katalogowe za dzień z dostawą, bez kodów. Stan na {UPDATED_TXT}.</p>'
+    return f'<div class="tags">{items}</div><p class="tags-note">Najniższe ceny katalogowe za dzień z dostawą, bez kodów. Stan na {UPDATED_TXT}.{" * Marka nie podaje na stronie kosztu dostawy, więc pokazujemy samą cenę diety." if any(r["fee"] is None for r in rows[:n]) else ""}</p>'
 
 
 def stats():
@@ -322,7 +322,9 @@ def page_home():
     if cheapest:
         faq.append(("Który catering dietetyczny jest najtańszy?",
                     f"W naszym zestawieniu z {UPDATED_TXT} najniższą cenę katalogową za dzień z dostawą przy {int(cheapest['kcal'])} kcal ma "
-                    f"{esc(cheapest['brand'])}: {zl(cheapest['price'])}. Ceny po kodach rabatowych mogą zmienić tę kolejność."))
+                    f"{esc(cheapest['brand'])}: {zl(cheapest['price'])}"
+                    f"{' (sama cena diety, bo marka nie podaje na stronie kosztu dostawy)' if cheapest['fee'] is None else ''}. "
+                    "Ceny po kodach rabatowych mogą zmienić tę kolejność."))
     if s:
         faq.append(("Ile kosztuje catering dietetyczny miesięcznie?",
                     f"Przy 2000 kcal ceny katalogowe w zestawieniu wynoszą od {zl(s['min'])} do {zl(s['max'])} za dzień. "
@@ -371,7 +373,7 @@ def page_najtansza():
             "oraz koszt 20 i 30 dni.")
     rows20 = ""
     if PRICED:
-        lines = "".join(f"<li>{esc(r['brand'])}: {zl(r['price']*20)} za 20 dni, {zl(r['price']*30)} za 30 dni</li>" for r in PRICED[:3])
+        lines = "".join(f"<li>{esc(r['brand'])}: {zl(r['price']*20)} za 20 dni, {zl(r['price']*30)} za 30 dni{' (bez kosztu dostawy, którego marka nie podaje)' if r['fee'] is None else ''}</li>" for r in PRICED[:3])
         rows20 = f"<h2>Ile zapłacisz za 20 i 30 dni</h2><p>Trzy najniższe ceny katalogowe za dzień, przemnożone przez liczbę dni, przed rabatami:</p><ul>{lines}</ul>"
     faq = [
         ("Jaka jest najtańsza dieta pudełkowa?",
