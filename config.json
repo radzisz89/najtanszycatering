@@ -1,0 +1,19 @@
+{
+  "publisher": {
+    "name": "RADZISZMI",
+    "full_name": null,
+    "nip": null,
+    "address": null,
+    "email": null
+  },
+  "excluded_brands": [
+    "Mister Smaku"
+  ],
+  "disclosure": null,
+  "gsc_verification": null,
+  "price_verified_override": [],
+  "promo_excluded": [
+    "SuperMenu"
+  ],
+  "hide_promos": true
+}
