@@ -663,7 +663,7 @@ def build():
     (DIST / "sitemap.xml").write_text("\n".join(sm), encoding="utf-8")
     (DIST / "robots.txt").write_text(f"User-agent: *\nAllow: /\n\nSitemap: {SITE}/sitemap.xml\n", encoding="utf-8")
     (DIST / "CNAME").write_text("najtanszycatering.pl\n", encoding="utf-8")
-    (DIST / ".nojekyll").write_text("", encoding="utf-8")
+    (DIST / ".nojekyll").write_text("nojekyll\n", encoding="utf-8")
     print(f"Zbudowano {len(urls)} stron, {len(PRICED)} marek z ceną, {len(ROWS)} marek łącznie -> {DIST}")
 
 
